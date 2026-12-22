@@ -116,6 +116,7 @@ The default admin account is automatically created using `password_hash()` on fi
 `config.php` supports the following optional environment variables:
 
 - `DB_HOST` (default: `localhost`)
+- `DB_PORT` (default: `3306`)
 - `DB_NAME` (default: `student_management`)
 - `DB_USER` (default: `root`)
 - `DB_PASS` (default: empty)
