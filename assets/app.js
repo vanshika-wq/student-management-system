@@ -35,8 +35,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // Delete confirmation prompt
     document.querySelectorAll('form.confirm-delete').forEach(function (form) {
         form.addEventListener('submit', function (event) {
+            var customMessage = form.getAttribute('data-message');
             var studentName = form.getAttribute('data-name') || 'this student';
-            if (!window.confirm('Are you sure you want to delete ' + studentName + '? This also removes their attendance history.')) {
+            var msg = customMessage || ('Are you sure you want to delete ' + studentName + '? This also removes their attendance and marks history.');
+            if (!window.confirm(msg)) {
                 event.preventDefault();
             }
         });

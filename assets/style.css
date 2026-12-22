@@ -238,6 +238,18 @@ code {
     border: 1px solid #fecaca;
 }
 
+.alert-warning {
+    background-color: var(--warning-bg);
+    color: var(--warning-text);
+    border: 1px solid #fde68a;
+}
+
+.alert-warning a {
+    color: #78350f;
+    text-decoration: underline;
+    font-weight: 600;
+}
+
 .alert-close {
     background: none;
     border: none;
@@ -715,6 +727,12 @@ tbody tr:last-child td {
     gap: 1.15rem;
 }
 
+.form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -940,8 +958,15 @@ tbody tr:last-child td {
     }
 }
 
+@media (max-width: 900px) {
+    .form-grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 @media (max-width: 640px) {
     .form-grid,
+    .form-grid-3,
     .detail-grid {
         grid-template-columns: 1fr;
     }

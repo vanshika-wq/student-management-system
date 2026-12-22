@@ -53,6 +53,37 @@ function get_attendance_statuses(): array
 }
 
 /**
+ * Return allowed exam types for marks module.
+ */
+function get_exam_types(): array
+{
+    return ['Midterm', 'Final', 'Practical', 'Assignment'];
+}
+
+/**
+ * Map a percentage (0-100) to a letter grade and badge class.
+ */
+function calculate_grade(float $percentage): array
+{
+    if ($percentage >= 90) {
+        return ['grade' => 'A+', 'class' => 'badge-active'];
+    }
+    if ($percentage >= 80) {
+        return ['grade' => 'A', 'class' => 'badge-active'];
+    }
+    if ($percentage >= 70) {
+        return ['grade' => 'B', 'class' => 'badge-graduated'];
+    }
+    if ($percentage >= 60) {
+        return ['grade' => 'C', 'class' => 'badge-graduated'];
+    }
+    if ($percentage >= 40) {
+        return ['grade' => 'D', 'class' => 'badge-inactive'];
+    }
+    return ['grade' => 'F', 'class' => 'badge-absent'];
+}
+
+/**
  * Generate or return the current session CSRF token.
  */
 function csrf_token(): string

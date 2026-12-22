@@ -42,6 +42,21 @@ $courseDist = $pdo->query(
      ORDER BY total DESC, course ASC'
 )->fetchAll();
 
+// Find active students with attendance below 75% (requires at least 1 attendance log)
+$lowAttendance = $pdo->query(
+    "SELECT
+        s.id,
+        s.roll_no,
+        s.full_name,
+        ROUND((SUM(CASE WHEN a.status IN ('Present', 'Late') THEN 1 ELSE 0 END) / COUNT(a.id)) * 100) AS att_pct
+     FROM students s
+     INNER JOIN attendance a ON a.student_id = s.id
+     WHERE s.status = 'Active'
+     GROUP BY s.id, s.roll_no, s.full_name
+     HAVING att_pct < 75
+     ORDER BY att_pct ASC"
+)->fetchAll();
+
 // Build dynamic prepared WHERE clause
 $conditions = [];
 $params = [];
@@ -133,6 +148,19 @@ require_once __DIR__ . '/includes/header.php';
         <div class="stat-value"><?php echo (int) ($stats['course_count'] ?? 0); ?></div>
     </div>
 </section>
+
+<?php if (!empty($lowAttendance)): ?>
+    <div class="alert alert-warning" role="alert">
+        <div>
+            <strong>Low Attendance Alert (&lt;75%):</strong>
+            <?php foreach ($lowAttendance as $idx => $la): ?>
+                <?php if ($idx > 0) { echo ', '; } ?>
+                <a href="view.php?id=<?php echo (int) $la['id']; ?>"><?php echo e($la['full_name']); ?></a>
+                (<?php echo (int) $la['att_pct']; ?>%)
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
 
 <?php if (!empty($courseDist) && $totalOverall > 0): ?>
 <section class="card" style="margin-bottom: 1.5rem;">

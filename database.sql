@@ -9,6 +9,7 @@ CREATE DATABASE IF NOT EXISTS `student_management`
 USE `student_management`;
 
 -- Drop existing tables in FK-safe order for a clean fresh import
+DROP TABLE IF EXISTS `marks`;
 DROP TABLE IF EXISTS `attendance`;
 DROP TABLE IF EXISTS `students`;
 DROP TABLE IF EXISTS `admins`;
@@ -143,3 +144,50 @@ INSERT INTO `attendance` (`student_id`, `attendance_date`, `status`, `remarks`) 
   (12, '2026-12-18', 'Late',    NULL),
   (12, '2026-12-19', 'Present', NULL),
   (12, '2026-12-21', 'Present', NULL);
+
+-- 4. Marks / Exam Results Table (linked to students via foreign key)
+CREATE TABLE `marks` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `student_id` INT UNSIGNED NOT NULL,
+  `subject_code` VARCHAR(20) NOT NULL,
+  `subject_name` VARCHAR(100) NOT NULL,
+  `exam_type` ENUM('Midterm', 'Final', 'Practical', 'Assignment') NOT NULL DEFAULT 'Final',
+  `marks_obtained` DECIMAL(5,2) NOT NULL,
+  `max_marks` DECIMAL(5,2) NOT NULL DEFAULT 100.00,
+  `exam_date` DATE DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_student_subject_exam` (`student_id`, `subject_code`, `exam_type`),
+  KEY `idx_marks_exam_type` (`exam_type`),
+  CONSTRAINT `fk_marks_student`
+    FOREIGN KEY (`student_id`) REFERENCES `students` (`id`)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sample Marks Records
+INSERT INTO `marks`
+  (`student_id`, `subject_code`, `subject_name`, `exam_type`, `marks_obtained`, `max_marks`, `exam_date`)
+VALUES
+  (1,  'BCA401', 'Core PHP & MySQL',          'Final',     88.00, 100.00, '2026-11-20'),
+  (1,  'BCA402', 'Database Management',       'Final',     81.50, 100.00, '2026-11-22'),
+  (1,  'BCA403', 'Web Design (HTML & CSS)',   'Practical', 46.00,  50.00, '2026-11-25'),
+
+  (2,  'CSE601', 'Software Engineering',      'Final',     92.00, 100.00, '2026-11-20'),
+  (2,  'CSE602', 'Computer Networks',         'Midterm',   39.00,  50.00, '2026-10-15'),
+  (2,  'CSE603', 'Operating Systems',         'Final',     85.00, 100.00, '2026-11-23'),
+
+  (3,  'MCA201', 'Object-Oriented Programming','Final',    79.00, 100.00, '2026-11-21'),
+  (3,  'MCA202', 'Advanced SQL',              'Practical', 44.00,  50.00, '2026-11-24'),
+
+  (6,  'BCA201', 'Programming in C',          'Midterm',   41.00,  50.00, '2026-10-14'),
+  (6,  'BCA202', 'Digital Electronics',       'Final',     74.00, 100.00, '2026-11-21'),
+
+  (7,  'CSE701', 'Cloud Computing',           'Final',     68.00, 100.00, '2026-11-20'),
+  (7,  'CSE702', 'Web Technologies',          'Assignment',22.00,  25.00, '2026-11-10'),
+
+  (8,  'MSC101', 'Data Structures',           'Final',     90.50, 100.00, '2026-11-22'),
+  (9,  'MBA401', 'Business Analytics',        'Final',     76.00, 100.00, '2026-11-22'),
+  (10, 'BCM601', 'Financial Accounting',      'Final',     83.00, 100.00, '2026-05-18'),
+  (11, 'CSE401', 'DBMS Lab',                  'Practical', 48.00,  50.00, '2026-11-24'),
+  (12, 'MCA301', 'PHP Web Development',       'Final',     86.00, 100.00, '2026-11-21'),
+  (12, 'MCA302', 'Linux Administration',      'Midterm',   34.00,  50.00, '2026-10-16');

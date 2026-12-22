@@ -49,6 +49,25 @@ $recentAttStmt = $pdo->prepare(
 $recentAttStmt->execute([':id' => $id]);
 $recentAttendance = $recentAttStmt->fetchAll();
 
+// Fetch exam marks for this student
+$marksStmt = $pdo->prepare(
+    'SELECT subject_code, subject_name, exam_type, marks_obtained, max_marks, exam_date
+     FROM marks
+     WHERE student_id = :id
+     ORDER BY exam_date DESC, id DESC'
+);
+$marksStmt->execute([':id' => $id]);
+$studentMarks = $marksStmt->fetchAll();
+
+$totalObtained = 0.0;
+$totalMax = 0.0;
+foreach ($studentMarks as $mk) {
+    $totalObtained += (float) $mk['marks_obtained'];
+    $totalMax += (float) $mk['max_marks'];
+}
+$overallMarksPct = $totalMax > 0 ? round(($totalObtained / $totalMax) * 100, 1) : null;
+$overallGrade = $overallMarksPct !== null ? calculate_grade($overallMarksPct) : null;
+
 $badgeClass = 'badge-' . strtolower($student['status']);
 
 require_once __DIR__ . '/includes/header.php';
@@ -175,6 +194,62 @@ require_once __DIR__ . '/includes/header.php';
                                     </span>
                                 </td>
                                 <td><?php echo e($rec['remarks'] ?: '—'); ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</section>
+
+<section class="card" style="margin-top: 1.5rem;">
+    <div class="card-header">
+        <h2 class="card-title">Academic Results</h2>
+        <a href="marks.php?student_id=<?php echo (int) $student['id']; ?>" class="text-sm no-print">Add / Manage Marks &rarr;</a>
+    </div>
+    <div class="card-body">
+        <?php if (empty($studentMarks)): ?>
+            <p class="text-muted" style="margin: 0;">No exam marks recorded for this student yet.</p>
+        <?php else: ?>
+            <div class="att-summary-row" style="margin-bottom: 1rem;">
+                <div class="att-pill"><strong><?php echo count($studentMarks); ?></strong> Subjects/Exams</div>
+                <div class="att-pill"><strong><?php echo e($totalObtained . ' / ' . $totalMax); ?></strong> Total</div>
+                <div class="att-pill"><strong><?php echo e($overallMarksPct . '%'); ?></strong> Overall</div>
+                <div class="att-pill">
+                    Grade: <span class="badge <?php echo e($overallGrade['class']); ?>"><?php echo e($overallGrade['grade']); ?></span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject</th>
+                            <th>Exam Type</th>
+                            <th>Score</th>
+                            <th>Percentage</th>
+                            <th>Grade</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($studentMarks as $mk): ?>
+                            <?php
+                                $mkPct = (float) $mk['max_marks'] > 0
+                                    ? round(((float) $mk['marks_obtained'] / (float) $mk['max_marks']) * 100, 1)
+                                    : 0.0;
+                                $mkGrade = calculate_grade($mkPct);
+                            ?>
+                            <tr>
+                                <td><strong><?php echo e($mk['subject_code']); ?></strong></td>
+                                <td><?php echo e($mk['subject_name']); ?></td>
+                                <td><?php echo e($mk['exam_type']); ?></td>
+                                <td><?php echo e((float) $mk['marks_obtained'] . ' / ' . (float) $mk['max_marks']); ?></td>
+                                <td><?php echo e($mkPct . '%'); ?></td>
+                                <td><span class="badge <?php echo e($mkGrade['class']); ?>"><?php echo e($mkGrade['grade']); ?></span></td>
+                                <td><?php echo e(format_date($mk['exam_date'])); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

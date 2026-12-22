@@ -2,7 +2,7 @@
 
 A complete, clean, and responsive **Student Management System** built with **Core PHP (PDO)**, **MySQL**, **HTML5**, and **CSS3** (with minimal vanilla JavaScript for UI interactions).
 
-It includes admin authentication, full student CRUD, search/filter/sort with pagination, CSV export, daily attendance tracking (using PDO transactions and foreign keys), course analytics, and printable student profiles.
+It includes admin authentication, full student CRUD, search/filter/sort with pagination, CSV export, daily attendance tracking (using PDO transactions and foreign keys), exam marks & automatic grading, course analytics, and printable student profiles.
 
 ## Features
 
@@ -13,6 +13,7 @@ It includes admin authentication, full student CRUD, search/filter/sort with pag
   - Strict session cookie flags (`httponly`, `samesite=Lax`, `use_strict_mode`)
 - **Dashboard & Analytics (`index.php`)**
   - Summary cards: Total Students, Active, Graduated, and Courses Offered
+  - Automatic **Low Attendance Alert** banner for active students below 75%
   - Pure CSS Course Distribution bar chart
   - Search by roll number, name, email, or phone
   - Filter by course & status, sort by newest/name/roll number/semester
@@ -20,11 +21,15 @@ It includes admin authentication, full student CRUD, search/filter/sort with pag
 - **Student CRUD (`add.php`, `edit.php`, `view.php`, `delete.php`)**
   - Complete profile fields: Roll No, Full Name, Email, Phone, Gender, Date of Birth, Course, Semester, Enrollment Date, Address, and Status
   - Server-side input validation and unique roll number/email checks
-  - Detailed student profile page with initials avatar, attendance percentage bar, recent attendance logs, and print stylesheet (`Print Profile`)
+  - Detailed student profile page with initials avatar, attendance percentage bar, recent attendance logs, academic results table with overall grade, and print stylesheet (`Print Profile`)
 - **Attendance Tracker (`attendance.php`)**
   - Date-wise attendance marking (`Present`, `Absent`, `Late`) with optional remarks
   - Course filtering and quick **Mark All Present** button
   - Saves in a single **PDO Transaction** using `INSERT ... ON DUPLICATE KEY UPDATE`
+- **Marks & Exam Results (`marks.php`)**
+  - Add, update (`INSERT ... ON DUPLICATE KEY UPDATE`), filter, and delete subject-wise exam marks (`Midterm`, `Final`, `Practical`, `Assignment`)
+  - Automatic percentage & letter grade calculation (`A+`, `A`, `B`, `C`, `D`, `F`)
+  - Live summary cards: Total Entries, Average Score %, Highest Score %, and Pass Rate %
 - **Courses Summary (`courses.php`)**
   - Enrollment counts by status and average attendance rate per course via `LEFT JOIN` and `GROUP BY`
 - **CSV Export (`export.php`)**
@@ -58,14 +63,15 @@ student-management-system/
 ├── change_password.php    # Admin password update
 ├── config.php             # Session config & PDO database connection
 ├── courses.php            # Course enrollment & attendance summary
-├── database.sql           # Complete schema (admins, students, attendance) + sample data
+├── database.sql           # Complete schema (admins, students, attendance, marks) + sample data
 ├── delete.php             # POST-only delete handler
 ├── edit.php               # Update student record
 ├── export.php             # Filtered CSV exporter
-├── index.php              # Dashboard, stats, chart, search, filter, sort & pagination
+├── index.php              # Dashboard, stats, alerts, chart, search, filter, sort & pagination
 ├── login.php              # Admin sign-in page
 ├── logout.php             # POST-only logout handler
-├── view.php               # Printable student profile & attendance overview
+├── marks.php              # Exam marks, results & automatic grading
+├── view.php               # Printable student profile, attendance & results overview
 └── README.md
 ```
 
@@ -74,6 +80,7 @@ student-management-system/
 - **`admins`** — Administrator accounts (`id`, `username`, `full_name`, `email`, `password_hash`, `created_at`)
 - **`students`** — Student records with unique `roll_no` and `email`, plus indexes on `course` and `status`
 - **`attendance`** — Daily attendance logs linked to `students.id` (`ON DELETE CASCADE`) and `admins.id` (`ON DELETE SET NULL`), with composite unique key `(student_id, attendance_date)`
+- **`marks`** — Subject-wise exam scores linked to `students.id` (`ON DELETE CASCADE`), with composite unique key `(student_id, subject_code, exam_type)`
 
 ## Setup Instructions
 
@@ -82,7 +89,7 @@ student-management-system/
 1. Copy this folder into `C:\xampp\htdocs\student-management-system`.
 2. Start **Apache** and **MySQL** from the XAMPP Control Panel.
 3. Open **phpMyAdmin** (`http://localhost/phpmyadmin`).
-4. Import `database.sql`. *(Creates the `student_management` database, 3 tables, 12 sample students, and sample attendance records.)*
+4. Import `database.sql`. *(Creates the `student_management` database, 4 tables, 12 sample students, 45 attendance logs, and 18 sample marks entries.)*
 5. Adjust credentials in `config.php` only if your MySQL setup differs from XAMPP defaults (`root` / empty password).
 6. Open `http://localhost/student-management-system` in your browser.
 

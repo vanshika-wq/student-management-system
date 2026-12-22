@@ -27,6 +27,7 @@ $adminUser = current_admin();
             <nav class="nav-links" id="navLinks">
                 <a href="index.php" class="nav-item <?php echo $currentScript === 'index.php' ? 'active' : ''; ?>">Dashboard</a>
                 <a href="attendance.php" class="nav-item <?php echo $currentScript === 'attendance.php' ? 'active' : ''; ?>">Attendance</a>
+                <a href="marks.php" class="nav-item <?php echo $currentScript === 'marks.php' ? 'active' : ''; ?>">Marks</a>
                 <a href="courses.php" class="nav-item <?php echo $currentScript === 'courses.php' ? 'active' : ''; ?>">Courses</a>
                 <a href="add.php" class="btn btn-primary btn-sm">+ Add Student</a>
                 <?php if ($adminUser): ?>
