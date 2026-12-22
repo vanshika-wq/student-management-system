@@ -1,58 +1,89 @@
 # Student Management System
 
-A simple, clean, and responsive **Student Management System** built with **Core PHP (PDO)**, **MySQL**, **HTML5**, and **CSS3**.
+A complete, clean, and responsive **Student Management System** built with **Core PHP (PDO)**, **MySQL**, **HTML5**, and **CSS3** (with minimal vanilla JavaScript for UI interactions).
 
-It supports full CRUD operations (Create, Read, Update, Delete), search and filtering, server-side validation, and basic security best practices suitable for academic projects and junior PHP development portfolios.
+It includes admin authentication, full student CRUD, search/filter/sort with pagination, CSV export, daily attendance tracking (using PDO transactions and foreign keys), course analytics, and printable student profiles.
 
 ## Features
 
-- **Dashboard Overview** — Displays total students, active students, graduated count, and courses offered.
-- **Full CRUD Operations** — Add, view, edit, and delete student records.
-- **Search & Filtering** — Search by roll number, name, email, or phone, and filter by course or enrollment status.
-- **Server-Side Validation** — Validates required fields, email format, phone format, semester range, and duplicate roll number/email.
-- **Security Basics**
-  - PDO prepared statements to prevent SQL injection
+- **Admin Authentication**
+  - Secure login (`login.php`), POST-only logout (`logout.php`), and change password (`change_password.php`)
+  - Passwords hashed with `password_hash()` and verified with `password_verify()`
+  - `session_regenerate_id(true)` on login to prevent session fixation
+  - Strict session cookie flags (`httponly`, `samesite=Lax`, `use_strict_mode`)
+- **Dashboard & Analytics (`index.php`)**
+  - Summary cards: Total Students, Active, Graduated, and Courses Offered
+  - Pure CSS Course Distribution bar chart
+  - Search by roll number, name, email, or phone
+  - Filter by course & status, sort by newest/name/roll number/semester
+  - Server-side pagination (`LIMIT` / `OFFSET` with `PDO::PARAM_INT`)
+- **Student CRUD (`add.php`, `edit.php`, `view.php`, `delete.php`)**
+  - Complete profile fields: Roll No, Full Name, Email, Phone, Gender, Date of Birth, Course, Semester, Enrollment Date, Address, and Status
+  - Server-side input validation and unique roll number/email checks
+  - Detailed student profile page with initials avatar, attendance percentage bar, recent attendance logs, and print stylesheet (`Print Profile`)
+- **Attendance Tracker (`attendance.php`)**
+  - Date-wise attendance marking (`Present`, `Absent`, `Late`) with optional remarks
+  - Course filtering and quick **Mark All Present** button
+  - Saves in a single **PDO Transaction** using `INSERT ... ON DUPLICATE KEY UPDATE`
+- **Courses Summary (`courses.php`)**
+  - Enrollment counts by status and average attendance rate per course via `LEFT JOIN` and `GROUP BY`
+- **CSV Export (`export.php`)**
+  - Exports the currently filtered student list as CSV with formula-injection protection
+- **Security Best Practices**
+  - PDO prepared statements (`ATTR_EMULATE_PREPARES => false`) to prevent SQL injection
   - `htmlspecialchars()` output escaping to prevent XSS
-  - Session-based CSRF token verification for add, edit, and delete forms
-  - POST-only delete requests
-- **Flash Notifications** — Clear success and error feedback after actions.
-- **Responsive Design** — Clean UI built with pure CSS (no external CDN dependency).
+  - Session-based CSRF token checks on every state-changing POST form
+  - POST-only delete and logout endpoints
 
 ## Tech Stack
 
-- **Backend:** PHP 7.4+ / 8.x (PDO extension)
-- **Database:** MySQL / MariaDB
-- **Frontend:** HTML5, CSS3
+- **Backend:** Core PHP 7.4+ / 8.x (PDO extension)
+- **Database:** MySQL / MariaDB (`InnoDB`, `utf8mb4`)
+- **Frontend:** HTML5, CSS3, minimal vanilla JavaScript (no external CDN or frameworks)
 
 ## Project Structure
 
 ```text
 student-management-system/
 ├── assets/
-│   └── style.css          # Responsive dashboard & form styles
+│   ├── app.js             # Mobile menu, alert dismiss, password toggle, confirm delete
+│   └── style.css          # Responsive dashboard, forms, charts, auth & print styles
 ├── includes/
-│   ├── functions.php      # Validation, CSRF, escaping, and flash helpers
-│   ├── header.php         # Shared header & navbar
-│   └── footer.php         # Shared footer
-├── add.php                # Create new student record
-├── config.php             # PDO database connection & config
-├── database.sql           # Database schema & sample records
-├── delete.php             # POST-based delete handler
-├── edit.php               # Update existing student record
-├── index.php              # Dashboard, stats, search & student listing
-├── view.php               # Detailed student profile view
+│   ├── auth.php           # Session guard & default admin seeding
+│   ├── footer.php         # Shared footer & script include
+│   ├── functions.php      # Validation, CSRF, escaping, flash, CSV & URL helpers
+│   └── header.php         # Shared navbar & flash message banner
+├── add.php                # Create student record
+├── attendance.php         # Daily attendance tracker (PDO transaction)
+├── change_password.php    # Admin password update
+├── config.php             # Session config & PDO database connection
+├── courses.php            # Course enrollment & attendance summary
+├── database.sql           # Complete schema (admins, students, attendance) + sample data
+├── delete.php             # POST-only delete handler
+├── edit.php               # Update student record
+├── export.php             # Filtered CSV exporter
+├── index.php              # Dashboard, stats, chart, search, filter, sort & pagination
+├── login.php              # Admin sign-in page
+├── logout.php             # POST-only logout handler
+├── view.php               # Printable student profile & attendance overview
 └── README.md
 ```
+
+## Database Schema
+
+- **`admins`** — Administrator accounts (`id`, `username`, `full_name`, `email`, `password_hash`, `created_at`)
+- **`students`** — Student records with unique `roll_no` and `email`, plus indexes on `course` and `status`
+- **`attendance`** — Daily attendance logs linked to `students.id` (`ON DELETE CASCADE`) and `admins.id` (`ON DELETE SET NULL`), with composite unique key `(student_id, attendance_date)`
 
 ## Setup Instructions
 
 ### Option 1: Using XAMPP
 
-1. Copy this project folder into `C:\xampp\htdocs\student-management-system`.
+1. Copy this folder into `C:\xampp\htdocs\student-management-system`.
 2. Start **Apache** and **MySQL** from the XAMPP Control Panel.
 3. Open **phpMyAdmin** (`http://localhost/phpmyadmin`).
-4. Click **Import**, select `database.sql`, and run it. (This creates the `student_management` database, `students` table, and 5 sample records.)
-5. Update `config.php` only if your MySQL username or password differs from the default (`root` / empty password).
+4. Import `database.sql`. *(Creates the `student_management` database, 3 tables, 12 sample students, and sample attendance records.)*
+5. Adjust credentials in `config.php` only if your MySQL setup differs from XAMPP defaults (`root` / empty password).
 6. Open `http://localhost/student-management-system` in your browser.
 
 ### Option 2: Using PHP Built-in Server
@@ -64,21 +95,23 @@ php -S localhost:8000
 
 Then visit `http://localhost:8000`.
 
+## Default Demo Login
+
+The default admin account is automatically created using `password_hash()` on first visit to `login.php` when the `admins` table is empty:
+
+- **Username:** `admin`
+- **Password:** `Admin@123`
+
+*(Change this password from the navbar after signing in.)*
+
 ## Environment Variables (Optional)
 
-`config.php` reads the following optional environment variables and falls back to default XAMPP values:
+`config.php` supports the following optional environment variables:
 
 - `DB_HOST` (default: `localhost`)
 - `DB_NAME` (default: `student_management`)
 - `DB_USER` (default: `root`)
 - `DB_PASS` (default: empty)
-
-## Planned Improvements
-
-- Admin login/authentication using `password_hash()` and `password_verify()`
-- Pagination for large student lists
-- CSV export for student records
-- Attendance and marks modules
 
 ## License
 

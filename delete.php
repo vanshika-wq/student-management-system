@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_login();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     set_flash('danger', 'Invalid request method.');

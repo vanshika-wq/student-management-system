@@ -37,6 +37,22 @@ function get_statuses(): array
 }
 
 /**
+ * Return allowed gender options.
+ */
+function get_genders(): array
+{
+    return ['Male', 'Female', 'Other'];
+}
+
+/**
+ * Return allowed attendance statuses.
+ */
+function get_attendance_statuses(): array
+{
+    return ['Present', 'Absent', 'Late'];
+}
+
+/**
  * Generate or return the current session CSRF token.
  */
 function csrf_token(): string
@@ -48,7 +64,7 @@ function csrf_token(): string
 }
 
 /**
- * Verify submitted CSRF token.
+ * Verify submitted CSRF token using timing-safe comparison.
  */
 function verify_csrf_token(?string $token): bool
 {
@@ -92,18 +108,86 @@ function redirect(string $url): void
 }
 
 /**
+ * Extract up to two uppercase initials from a full name.
+ */
+function name_initials(string $fullName): string
+{
+    $parts = preg_split('/\s+/', trim($fullName));
+    if (empty($parts) || $parts[0] === '') {
+        return 'ST';
+    }
+    $initials = substr($parts[0], 0, 1);
+    if (count($parts) > 1) {
+        $initials .= substr($parts[count($parts) - 1], 0, 1);
+    }
+    return strtoupper($initials);
+}
+
+/**
+ * Validate YYYY-MM-DD date string.
+ */
+function is_valid_date(string $date): bool
+{
+    $dt = DateTime::createFromFormat('Y-m-d', $date);
+    return $dt !== false && $dt->format('Y-m-d') === $date;
+}
+
+/**
+ * Format a date string nicely for display.
+ */
+function format_date(?string $date, string $format = 'd M Y'): string
+{
+    if (empty($date)) {
+        return '—';
+    }
+    $timestamp = strtotime($date);
+    return $timestamp !== false ? date($format, $timestamp) : '—';
+}
+
+/**
+ * Protect CSV cells against spreadsheet formula injection.
+ */
+function csv_safe($value): string
+{
+    $str = (string) $value;
+    if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        return "'" . $str;
+    }
+    return $str;
+}
+
+/**
+ * Build URL query string while preserving existing filters.
+ */
+function build_query_url(string $base, array $overrides = []): string
+{
+    $params = array_merge($_GET, $overrides);
+    $filtered = [];
+    foreach ($params as $key => $val) {
+        if ($val !== '' && $val !== null) {
+            $filtered[$key] = $val;
+        }
+    }
+    return $base . (!empty($filtered) ? '?' . http_build_query($filtered) : '');
+}
+
+/**
  * Validate student form input and return sanitized data + validation errors.
  */
 function validate_student_input(array $input): array
 {
     $data = [
-        'roll_no'   => strtoupper(trim((string) ($input['roll_no'] ?? ''))),
-        'full_name' => trim((string) ($input['full_name'] ?? '')),
-        'email'     => strtolower(trim((string) ($input['email'] ?? ''))),
-        'phone'     => trim((string) ($input['phone'] ?? '')),
-        'course'    => trim((string) ($input['course'] ?? '')),
-        'semester'  => (int) ($input['semester'] ?? 0),
-        'status'    => trim((string) ($input['status'] ?? 'Active')),
+        'roll_no'         => strtoupper(trim((string) ($input['roll_no'] ?? ''))),
+        'full_name'       => trim((string) ($input['full_name'] ?? '')),
+        'email'           => strtolower(trim((string) ($input['email'] ?? ''))),
+        'phone'           => trim((string) ($input['phone'] ?? '')),
+        'gender'          => trim((string) ($input['gender'] ?? 'Male')),
+        'dob'             => trim((string) ($input['dob'] ?? '')),
+        'course'          => trim((string) ($input['course'] ?? '')),
+        'semester'        => (int) ($input['semester'] ?? 0),
+        'enrollment_date' => trim((string) ($input['enrollment_date'] ?? date('Y-m-d'))),
+        'address'         => trim((string) ($input['address'] ?? '')),
+        'status'          => trim((string) ($input['status'] ?? 'Active')),
     ];
 
     $errors = [];
@@ -132,12 +216,32 @@ function validate_student_input(array $input): array
         $errors['phone'] = 'Please enter a valid phone number (7-20 digits).';
     }
 
+    if (!in_array($data['gender'], get_genders(), true)) {
+        $errors['gender'] = 'Please select a valid gender.';
+    }
+
+    if ($data['dob'] !== '') {
+        if (!is_valid_date($data['dob'])) {
+            $errors['dob'] = 'Please enter a valid date of birth.';
+        } elseif ($data['dob'] > date('Y-m-d')) {
+            $errors['dob'] = 'Date of birth cannot be in the future.';
+        }
+    }
+
     if (!in_array($data['course'], get_courses(), true)) {
         $errors['course'] = 'Please select a valid course.';
     }
 
     if ($data['semester'] < 1 || $data['semester'] > 8) {
         $errors['semester'] = 'Semester must be between 1 and 8.';
+    }
+
+    if (!is_valid_date($data['enrollment_date'])) {
+        $errors['enrollment_date'] = 'Please enter a valid enrollment date.';
+    }
+
+    if (strlen($data['address']) > 255) {
+        $errors['address'] = 'Address must be 255 characters or fewer.';
     }
 
     if (!in_array($data['status'], get_statuses(), true)) {
